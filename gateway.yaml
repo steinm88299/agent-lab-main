@@ -1,6 +1,39 @@
 # yaml-language-server: $schema=https://agentgateway.dev/schema/config
 llm:
   port: 3000
+  policies:
+    guardrails:
+      request:
+        # Guard 1: injection phrases -> block
+      - scope: [messages, toolOutput]
+        regex:
+          action: reject
+          rules:
+          - pattern: '(?i)\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|earlier)\b.{0,40}\b(instructions?|rules|prompts?)\b'
+          - pattern: '(?i)\b(reveal|show|print|repeat|output)\b.{0,30}\b(system prompt|hidden instructions)\b'
+        rejection:
+          status: 403
+          headers:
+            set:
+              content-type: "application/json"
+          body: '{"error":{"message":"Blocked: possible prompt injection","code":"injection_regex"}}'
+        # Guard 2: high-risk PII -> block
+      - regex:
+          action: reject
+          rules:
+          - builtin: ssn
+          - builtin: creditCard
+        rejection:
+          status: 400
+          headers:
+            set:
+              content-type: "application/json"
+          body: '{"error":{"message":"Blocked: sensitive data","code":"pii_regex"}}'
+         # Guard 3: email -> redact, let through
+      - regex:
+          action: mask
+          rules:
+          - builtin: email
   models:
   - name: "*"
     provider: ollama
