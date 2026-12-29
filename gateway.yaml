@@ -5,7 +5,7 @@ llm:
   - name: "*"
     provider: ollama
     params:
-      model: qwen3:8b
+      model: qwen3:30b-a3b
       baseUrl: http://10.211.55.2:11434/v1
 config:
   session:
